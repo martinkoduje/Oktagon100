@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Shaka ClearKey Player</title>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/shaka-player/4.15.5/controls.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/shaka-player/4.15.5/shaka-player.ui.min.js"></script>
+  <script src="https://github.com/videojs/mux.js/releases/latest/download/mux.js"></script>
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #000;
+      overflow: hidden;
+    }
+    .player-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      background: #000;
+    }
+  </style>
+</head>
+<body>
+  <div class="player-wrap" data-shaka-player-container>
+    <video id="video" data-shaka-player autoplay muted playsinline></video>
+  </div>
+
+  <script>
+    const MANIFEST_URI = 'https://prima-ott-live-prot.ssl.cdn.cra.cz/origin/play/prima/prima_sport_adhoc8/full.mpd';
+
+    const KID = [
+      '04b6c1', '70d67b', '79b85f',
+      'a6ca52', '2b2cab', 'f7'
+    ].join('');
+
+    const KEY = [
+      'eaa4bc', 'e419e1', '18b282',
+      '33ffb6', '097907', 'd4'
+    ].join('');
+
+    async function initPlayer() {
+      const video = document.getElementById('video');
+      const ui = video.ui;
+      if (!ui) {
+        console.error('Shaka UI není inicializováno.');
+        return;
+      }
+
+      const controls = ui.getControls();
+      const player = controls.getPlayer();
+
+      player.addEventListener('error', (e) => {
+        console.error('Player error:', e.detail);
+      });
+      controls.addEventListener('error', (e) => {
+        console.error('UI error:', e.detail);
+      });
+
+      player.configure({
+        preferredAudioLanguage: 'cs',
+        preferredTextLanguage: 'cs',
+        drm: {
+          clearKeys: {
+            [KID]: KEY
+          }
+        }
+      });
+
+      try {
+        await player.load(MANIFEST_URI);
+      } catch (err) {
+        console.error('Chyba při načítání streamu:', err);
+      }
+    }
+
+    document.addEventListener('shaka-ui-loaded', initPlayer);
+    document.addEventListener('shaka-ui-load-failed', () => {
+      console.error('Nepodařilo se načíst Shaka UI.');
+    });
+  </script>
+</body>
+</html>
